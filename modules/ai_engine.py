@@ -17,7 +17,7 @@ class AIEngine:
                 pass
         return {
             "active_provider": "openrouter",
-            "active_model": "google/gemini-2.0-flash-exp:free",
+            "active_model": "openrouter/free",
             "keys": {
                 "openrouter": "",
                 "groq": "",
@@ -33,7 +33,7 @@ class AIEngine:
 
     def generate_response(self, system_prompt: str, user_prompt: str) -> str:
         provider = self.config.get("active_provider", "openrouter")
-        model = self.config.get("active_model", "google/gemini-2.0-flash-exp:free")
+        model = self.config.get("active_model", "openrouter/free")
         api_key = self.config.get("keys", {}).get(provider, "")
 
         if not api_key:

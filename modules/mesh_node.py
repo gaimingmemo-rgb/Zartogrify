@@ -68,6 +68,32 @@ class MeshStatusHandler(BaseHTTPRequestHandler):
         }
         self.wfile.write(json.dumps(resp).encode("utf-8"))
 
+    def do_POST(self):
+        if self.path == "/api/report_bug":
+            try:
+                content_len = int(self.headers.get('Content-Length', 0))
+                body = self.rfile.read(content_len)
+                data = json.loads(body.decode('utf-8'))
+                
+                # Write to error queue so self_healer picks it up immediately
+                from pathlib import Path
+                err_log_path = Path(r"C:\Users\ZarTo\Desktop\Projects\Revision-Ai\reported_crashes.jsonl")
+                with open(err_log_path, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(data) + "\n")
+                
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(json.dumps({"status": "received", "message": "Crash report queued for AI healing"}).encode("utf-8"))
+                return
+            except Exception as e:
+                self.send_response(500)
+                self.end_headers()
+                return
+        self.send_response(404)
+        self.end_headers()
+
     def log_message(self, format, *args):
         pass
 
@@ -75,7 +101,7 @@ def _run_udp_broadcast(port: int, app_name: str, node_id: str, power_score: floa
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     
-    broadcast_targets = [("<broadcast>", UDP_DISCOVERY_PORT), ("127.0.0.1", UDP_DISCOVERY_PORT), ("26.255.255.255", UDP_DISCOVERY_PORT)]
+    broadcast_targets = [("<broadcast>", UDP_DISCOVERY_PORT), ("127.0.0.1", UDP_DISCOVERY_PORT)]
     
     while True:
         try:
@@ -130,7 +156,9 @@ def _run_udp_listener(my_port: int, my_node_id: str):
 
 def _probe_local_ring(my_port: int, my_node_id: str):
     time.sleep(2)
-    hosts_to_probe = ["127.0.0.1", "26.68.132.89"]
+    hosts_to_probe = ["127.0.0.1"]
+    if vpn_info.get("active") and vpn_info.get("ip") and not str(vpn_info["ip"]).startswith("http"):
+        hosts_to_probe.append(vpn_info["ip"])
 
     while True:
         for host in hosts_to_probe:
@@ -162,9 +190,19 @@ def _probe_local_ring(my_port: int, my_node_id: str):
 def _run_heartbeat_loop(origin_url: str, node_id: str, app_name: str, port: int, power_score: float):
     endpoints = [
         "http://127.0.0.1:8000",
-        "http://26.68.132.89:8000",
         origin_url.rstrip('/')
     ]
+    if vpn_info.get("active") and vpn_info.get("ip") and not str(vpn_info["ip"]).startswith("http"):
+        endpoints.append(f"http://{vpn_info['ip']}:8000")
+    cf_status_file = r"C:\Users\ZarTo\Desktop\Projects\Website\data\tunnel_status.json"
+    if os.path.exists(cf_status_file):
+        try:
+            with open(cf_status_file, "r", encoding="utf-8") as f:
+                t_info = json.load(f)
+                if t_info.get("url"):
+                    endpoints.append(t_info["url"].rstrip('/'))
+        except Exception:
+            pass
 
     payload = json.dumps({
         "node_id": node_id,

@@ -7,6 +7,7 @@ from modules.ai_engine import AIEngine
 from modules.pc_scanner import PCScanner
 from modules.executor import LocalExecutor
 from modules.guardrails import GuardrailsEngine
+from modules.self_healer import SelfHealer
 
 # Theme: Project Revision Noir & Tactical Crimson
 ctk.set_appearance_mode("Dark")
@@ -40,6 +41,8 @@ class RevisionAIApp(ctk.CTk):
         self.engine = AIEngine()
         self.scanner = PCScanner()
         self.executor = LocalExecutor()
+        self.self_healer = SelfHealer(self.engine, self.executor)
+        self.self_healer.start_daemon(scan_interval_seconds=60)
 
         self.build_login_screen()
 
@@ -242,6 +245,25 @@ class RevisionAIApp(ctk.CTk):
         ctk.CTkLabel(
             mesh_box, 
             text="Port 8766 // Shared Gateway\nRev-Network Distribution Bay", 
+            font=ctk.CTkFont(size=9), 
+            text_color=CLR_TEXT_MUTED,
+            justify="left"
+        ).pack(anchor="w", padx=12, pady=(0, 8))
+
+        # Self-Healer Box in sidebar
+        healer_box = ctk.CTkFrame(sidebar, fg_color=CLR_CARD, corner_radius=8, border_width=1, border_color=CLR_BORDER_DIM)
+        healer_box.pack(fill="x", padx=16, pady=(0, 16), ipady=8)
+
+        ctk.CTkLabel(
+            healer_box, 
+            text="● AUTO-HEALER ACTIVE", 
+            font=ctk.CTkFont(family="Consolas", size=10, weight="bold"), 
+            text_color=CLR_CRIMSON
+        ).pack(anchor="w", padx=12, pady=(8, 2))
+
+        ctk.CTkLabel(
+            healer_box, 
+            text="Watching Revision Network\nAuto-patching bugs & syntax", 
             font=ctk.CTkFont(size=9), 
             text_color=CLR_TEXT_MUTED,
             justify="left"
