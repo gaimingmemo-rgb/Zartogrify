@@ -536,8 +536,13 @@ class RevisionAIApp(ctk.CTk):
 
 if __name__ == "__main__":
     try:
+        from ecosystem_updater import enable_ecosystem_autoupdate
+        enable_ecosystem_autoupdate("Revision-Ai", "v2.5")
+    except Exception:
+        pass
+    try:
         from modules.mesh_node import start_mesh_node
-        start_mesh_node(app_name="Revision-Ai-v2.2")
+        start_mesh_node(app_name="Revision-Ai")
     except Exception:
         pass
     app = RevisionAIApp()
